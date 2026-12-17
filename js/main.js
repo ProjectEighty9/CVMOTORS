@@ -249,11 +249,12 @@
 
   var rows = $$('#hours tbody tr');
   if (rows.length) {
-    var schedule = { sales: {}, workshop: {} };
+    var schedule = { sales: {}, workshop: {}, appointment: {} };
     rows.forEach(function (row) {
       var day = Number(row.dataset.day);
       schedule.sales[day] = parseSlot(row.dataset.sales);
       schedule.workshop[day] = parseSlot(row.dataset.workshop);
+      schedule.appointment[day] = row.dataset.appointment === 'true';
     });
 
     var now = ukNow();
@@ -271,6 +272,10 @@
       var slot = schedule[dept][now.day];
       if (slot && now.minutes >= slot[0] && now.minutes < slot[1]) {
         return { open: true, text: label + ' open until ' + formatTime(slot[1]) + ' today' };
+      }
+      // Days with no set hours that still take bookings, such as Sunday
+      if (!slot && schedule.appointment[now.day]) {
+        return { open: false, text: label + ' by appointment only today, call to book' };
       }
       for (var i = 0; i < 8; i++) {
         var d = (now.day + i) % 7;
