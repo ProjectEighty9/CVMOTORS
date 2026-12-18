@@ -19,6 +19,7 @@
       <p class="admin-bar__title">CV Motors <span>Car adverts</span></p>
       <div class="admin-bar__actions">
         <a href="./#cars" target="_blank" rel="noopener">View website</a>
+        <button class="linkish" type="button" id="change-pass" hidden>Change password</button>
         <button class="linkish" type="button" id="sign-out" hidden>Sign out</button>
       </div>
     </div>
@@ -50,10 +51,35 @@
       <h1 id="newpass-title">Choose a new password</h1>
       <form id="newpass-form" novalidate>
         <div class="field">
-          <label for="np-password">New password <span class="optional">(at least 8 characters)</span></label>
-          <input id="np-password" type="password" autocomplete="new-password" minlength="8" required>
+          <label for="np-password">New password <span class="optional">(at least 10 characters)</span></label>
+          <input id="np-password" type="password" autocomplete="new-password" minlength="10" required>
         </div>
         <button class="btn btn--primary btn--wide" type="submit">Save password</button>
+      </form>
+    </section>
+
+    <!-- Change password (while signed in) -->
+    <section class="panel panel--narrow" id="view-changepass" hidden aria-labelledby="changepass-title">
+      <h1 id="changepass-title">Change password</h1>
+      <form id="changepass-form" novalidate>
+        <input type="text" id="cp-user" autocomplete="username" readonly hidden>
+        <div class="field">
+          <label for="cp-current">Current password</label>
+          <input id="cp-current" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="field">
+          <label for="cp-new">New password <span class="optional">(at least 10 characters)</span></label>
+          <input id="cp-new" type="password" autocomplete="new-password" minlength="10" required>
+        </div>
+        <div class="field">
+          <label for="cp-again">New password again</label>
+          <input id="cp-again" type="password" autocomplete="new-password" required>
+        </div>
+        <p class="hint">Three or four random words make a strong password. Any other device signed in to this login will be signed out.</p>
+        <div class="form-actions">
+          <button class="btn btn--primary" type="submit">Change password</button>
+          <button class="btn btn--outline" type="button" id="cp-cancel">Cancel</button>
+        </div>
       </form>
     </section>
 
@@ -228,6 +254,8 @@
     </section>
   </main>
 
+  <!-- One exact version: the integrity code makes the browser refuse the file if it is ever altered -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
   <script src="js/config.js"></script>
   <script type="module" src="js/admin.js"></script>
 </body>

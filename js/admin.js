@@ -1,17 +1,18 @@
 /* CV Motors Ltd: admin page for adding, editing and removing car adverts.
    Data lives in Supabase (see supabase/schema.sql). The database rules decide
    who may change anything; this page only offers the buttons. */
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const { createClient } = window.supabase; // loaded by admin.html
 
 const cfg = window.CVM_CONFIG || {};
 const BUCKET = 'vehicle-photos';
 const MAX_SIDE = 1600;      // longest side of an uploaded photo, in pixels
 const JPEG_QUALITY = 0.82;
+const MIN_PASSWORD = 10;
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-const views = ['view-signin', 'view-newpass', 'view-denied', 'view-list', 'view-edit'];
+const views = ['view-signin', 'view-newpass', 'view-changepass', 'view-denied', 'view-list', 'view-edit'];
 const notice = $('#notice');
 let noticeTimer;
 
@@ -96,6 +97,7 @@ let routedUser = null;
 async function route(session) {
   if (recovering) return;
   $('#sign-out').hidden = !session;
+  if (!session) $('#change-pass').hidden = true;
   if (!session) {
     routedUser = null;
     showView('view-signin');
@@ -116,6 +118,7 @@ async function route(session) {
     return;
   }
   if (!isAdmin) { showView('view-denied'); return; }
+  $('#change-pass').hidden = false;
   await loadCars();
   showView('view-list');
 }
@@ -144,7 +147,7 @@ $('#forgot').addEventListener('click', async () => {
 $('#newpass-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const password = $('#np-password').value;
-  if (password.length < 8) { say('Use at least 8 characters.', 'error'); return; }
+  if (password.length < MIN_PASSWORD) { say('Use at least ' + MIN_PASSWORD + ' characters.', 'error'); return; }
   const { error } = await sb.auth.updateUser({ password });
   if (error) { say(error.message, 'error'); return; }
   recovering = false;
@@ -152,6 +155,52 @@ $('#newpass-form').addEventListener('submit', async (e) => {
   say('Password saved.');
   routedUser = null;
   route((await sb.auth.getSession()).data.session);
+});
+
+$('#change-pass').addEventListener('click', async () => {
+  await discardUnsavedPhotos();
+  const { data } = await sb.auth.getSession();
+  $('#changepass-form').reset();
+  $('#cp-user').value = data.session ? data.session.user.email : '';
+  say('');
+  showView('view-changepass');
+  $('#cp-current').focus();
+});
+
+$('#cp-cancel').addEventListener('click', () => {
+  $('#changepass-form').reset();
+  say('');
+  showView('view-list');
+});
+
+$('#changepass-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#cp-user').value;
+  const current = $('#cp-current').value;
+  const next = $('#cp-new').value;
+  const bad = (text, id) => { say(text, 'error'); $(id).focus(); };
+  if (!current) return bad('Enter your current password.', '#cp-current');
+  if (next.length < MIN_PASSWORD) return bad('Use at least ' + MIN_PASSWORD + ' characters for the new password.', '#cp-new');
+  if (next === current) return bad('The new password is the same as the current one.', '#cp-new');
+  if (next !== $('#cp-again').value) return bad('The two new passwords do not match.', '#cp-again');
+
+  const submit = $('button[type="submit"]', e.target);
+  submit.disabled = true;
+  try {
+    // Ask for the current password first, so an unlocked phone is not enough to take over the login
+    const check = await sb.auth.signInWithPassword({ email, password: current });
+    if (check.error) {
+      return bad(check.error.message === 'Invalid login credentials' ? 'Your current password is not right.' : check.error.message, '#cp-current');
+    }
+    const { error } = await sb.auth.updateUser({ password: next });
+    if (error) return bad(error.message, '#cp-new');
+    const others = await sb.auth.signOut({ scope: 'others' });
+    e.target.reset();
+    showView('view-list');
+    say(others.error ? 'Password changed, but other devices could not be signed out.' : 'Password changed. Other devices have been signed out.');
+  } finally {
+    submit.disabled = false;
+  }
 });
 
 $('#sign-out').addEventListener('click', async () => {

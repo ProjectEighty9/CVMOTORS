@@ -153,4 +153,6 @@
 @media (max-width: 40rem) {
   .admin-bar__title, .admin-bar__actions { white-space: nowrap; }
   .admin-bar__title span { display: none; }
+  .admin-bar__inner { flex-wrap: wrap; gap: 0.25rem 1rem; padding-block: 0.6rem; }
+  .admin-bar__actions { gap: 1rem; font-size: 0.9375rem; }
 }
