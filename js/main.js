@@ -229,7 +229,7 @@
   function loadCars() {
     if (!carList) return;
     if (!config.supabaseUrl || !config.supabaseKey) {
-      showCarMessage('Our latest cars are on YouTube while this list is being set up. Call 07360 517778 to ask about any car.');
+      showCarMessage('Our latest cars are on YouTube while this list is being set up. Call 07761 994318 to ask about any car.');
       setUpFilters();
       carList.removeAttribute('aria-busy');
       return;
@@ -243,11 +243,11 @@
       })
       .then(function (rows) {
         carList.replaceChildren.apply(carList, rows.map(carItem));
-        showCarMessage(rows.length ? '' : 'No cars listed right now. New cars arrive every week, so call 07360 517778 or check our YouTube channel.');
+        showCarMessage(rows.length ? '' : 'No cars listed right now. New cars arrive every week, so call 07761 994318 or check our YouTube channel.');
         setUpFilters();
       })
       .catch(function () {
-        showCarMessage('The car list could not load just now. Refresh the page, or call 07360 517778 to ask what is in stock.');
+        showCarMessage('The car list could not load just now. Refresh the page, or call 07761 994318 to ask what is in stock.');
         setUpFilters();
       })
       .then(function () { carList.removeAttribute('aria-busy'); });
