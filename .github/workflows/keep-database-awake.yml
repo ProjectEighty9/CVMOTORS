@@ -1,0 +1,29 @@
+# Supabase pauses free projects after a week without activity.
+# This reads one car from the database every day so that never happens.
+# It uses the same public settings as the website (js/config.js).
+name: Keep the car database awake
+
+on:
+  schedule:
+    - cron: '17 6 * * *'   # every day at 06:17 UTC
+  workflow_dispatch:        # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: js/config.js
+          sparse-checkout-cone-mode: false
+      - name: Read one car
+        run: |
+          url=$(sed -n "s/.*supabaseUrl: *'\([^']*\)'.*/\1/p" js/config.js)
+          key=$(sed -n "s/.*supabaseKey: *'\([^']*\)'.*/\1/p" js/config.js)
+          if [ -z "$url" ] || [ -z "$key" ]; then echo "js/config.js is not filled in yet"; exit 0; fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$url/rest/v1/vehicles?select=id&limit=1" -H "apikey: $key")
+          echo "Database answered $code"
+          [ "$code" = "200" ]

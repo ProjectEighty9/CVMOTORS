@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Car adverts | CV Motors Ltd</title>
+  <meta name="theme-color" content="#16264A">
+  <link rel="icon" href="images/logo.jpg" type="image/jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,700;1,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin">
+  <header class="admin-bar">
+    <div class="wrap admin-bar__inner">
+      <p class="admin-bar__title">CV Motors <span>Car adverts</span></p>
+      <div class="admin-bar__actions">
+        <a href="./#cars" target="_blank" rel="noopener">View website</a>
+        <button class="linkish" type="button" id="sign-out" hidden>Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap admin-main">
+    <p class="notice" id="notice" role="status" aria-live="polite" hidden></p>
+
+    <!-- Sign in -->
+    <section class="panel panel--narrow" id="view-signin" hidden aria-labelledby="signin-title">
+      <h1 id="signin-title">Sign in</h1>
+      <p class="hint">For CV Motors staff only.</p>
+      <form id="signin-form" novalidate>
+        <div class="field">
+          <label for="si-email">Email</label>
+          <input id="si-email" type="email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="si-password">Password</label>
+          <input id="si-password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn--primary btn--wide" type="submit">Sign in</button>
+        <p class="hint hint--centre"><button class="linkish" type="button" id="forgot">Forgotten your password?</button></p>
+      </form>
+    </section>
+
+    <!-- New password (after the reset email link) -->
+    <section class="panel panel--narrow" id="view-newpass" hidden aria-labelledby="newpass-title">
+      <h1 id="newpass-title">Choose a new password</h1>
+      <form id="newpass-form" novalidate>
+        <div class="field">
+          <label for="np-password">New password <span class="optional">(at least 8 characters)</span></label>
+          <input id="np-password" type="password" autocomplete="new-password" minlength="8" required>
+        </div>
+        <button class="btn btn--primary btn--wide" type="submit">Save password</button>
+      </form>
+    </section>
+
+    <!-- Not an admin -->
+    <section class="panel panel--narrow" id="view-denied" hidden aria-labelledby="denied-title">
+      <h1 id="denied-title">No access yet</h1>
+      <p>You are signed in, but this login has not been given access to the car adverts. Ask the website manager to add it.</p>
+    </section>
+
+    <!-- List of cars -->
+    <section id="view-list" hidden aria-labelledby="list-title">
+      <div class="list-head">
+        <h1 id="list-title">Cars</h1>
+        <button class="btn btn--primary" type="button" id="add-car">+ Add a car</button>
+      </div>
+      <div class="tabs" role="group" aria-label="Show cars">
+        <button type="button" class="tab" data-show="live" aria-pressed="true">On the website <span class="count"></span></button>
+        <button type="button" class="tab" data-show="sold" aria-pressed="false">Sold <span class="count"></span></button>
+        <button type="button" class="tab" data-show="draft" aria-pressed="false">Drafts <span class="count"></span></button>
+      </div>
+      <ul class="stock-rows" id="stock-rows"></ul>
+      <p class="hint" id="list-empty" hidden></p>
+    </section>
+
+    <!-- Add or edit a car -->
+    <section id="view-edit" hidden aria-labelledby="edit-title">
+      <p><button class="linkish" type="button" data-back>&larr; Back to all cars</button></p>
+      <h1 id="edit-title">Add a car</h1>
+
+      <form class="panel car-form" id="car-form" novalidate>
+        <fieldset>
+          <legend>The car</legend>
+          <div class="grid-2">
+            <div class="field">
+              <label for="f-title">Make and model</label>
+              <input id="f-title" name="title" required placeholder="Ford Focus Titanium" autocomplete="off">
+              <p class="error" id="f-title-error"></p>
+            </div>
+            <div class="field">
+              <label for="f-reg">Registration <span class="optional">(optional)</span></label>
+              <input id="f-reg" name="reg" class="plate-input plate-input--field" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-variant">Short description <span class="optional">(engine and best features)</span></label>
+            <input id="f-variant" name="variant" placeholder="1.0 petrol, Apple CarPlay, reversing camera" autocomplete="off">
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="f-year">Year</label>
+              <input id="f-year" name="year" type="number" inputmode="numeric" min="1950" max="2100">
+            </div>
+            <div class="field">
+              <label for="f-mileage">Mileage</label>
+              <input id="f-mileage" name="mileage" type="number" inputmode="numeric" min="0" step="1">
+            </div>
+            <div class="field">
+              <label for="f-price">Price (£)</label>
+              <input id="f-price" name="price" type="number" inputmode="numeric" min="0" step="1">
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="f-colour">Colour</label>
+              <input id="f-colour" name="colour" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="f-fuel">Fuel</label>
+              <select id="f-fuel" name="fuel">
+                <option value="">Not set</option>
+                <option>Petrol</option>
+                <option>Diesel</option>
+                <option>Hybrid</option>
+                <option>Plug-in hybrid</option>
+                <option>Electric</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-body">Type</label>
+              <select id="f-body" name="body">
+                <option value="small">Small car</option>
+                <option value="hatchback">Hatchback</option>
+                <option value="saloon">Saloon</option>
+                <option value="estate">Estate</option>
+                <option value="suv">SUV, 4x4 or pickup</option>
+                <option value="mpv">MPV or people carrier</option>
+                <option value="van">Van</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="f-transmission">Gearbox</label>
+              <select id="f-transmission" name="transmission">
+                <option value="manual">Manual</option>
+                <option value="automatic">Automatic</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-gears">Gears <span class="optional">(optional)</span></label>
+              <input id="f-gears" name="gears" type="number" inputmode="numeric" min="1" max="12">
+            </div>
+            <div class="field">
+              <label for="f-seats">Seats</label>
+              <input id="f-seats" name="seats" type="number" inputmode="numeric" min="1" max="20" value="5">
+            </div>
+          </div>
+          <div class="field">
+            <span class="label">Labels</span>
+            <div class="checks">
+              <label><input type="checkbox" name="tag" value="ULEZ"> ULEZ</label>
+              <label><input type="checkbox" name="tag" value="4WD"> 4WD</label>
+              <label><input type="checkbox" name="tag" value="Low mileage"> Low mileage</label>
+              <label><input type="checkbox" name="tag" value="1 owner"> 1 owner</label>
+              <label><input type="checkbox" name="tag" value="Full service history"> Full service history</label>
+            </div>
+            <label for="f-tags-other" class="sub-label">Other labels <span class="optional">(separate with commas)</span></label>
+            <input id="f-tags-other" name="tags_other" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-description">More details <span class="optional">(shown under “More about this car”)</span></label>
+            <textarea id="f-description" name="description"></textarea>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Photos</legend>
+          <p class="hint">The first photo is the main one. Photos are made smaller before upload, so phone photos are fine.</p>
+          <ul class="photo-grid" id="photo-grid"></ul>
+          <label class="btn btn--outline upload-btn">
+            <input type="file" id="f-photos" accept="image/*" multiple>
+            + Add photos
+          </label>
+          <p class="hint" id="upload-status" aria-live="polite"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Video <span class="optional">(optional)</span></legend>
+          <div class="grid-2">
+            <div class="field">
+              <label for="f-video">YouTube link</label>
+              <input id="f-video" name="video" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
+              <p class="error" id="f-video-error"></p>
+            </div>
+            <div class="field">
+              <label for="f-duration">Video length <span class="optional">(like 12:30)</span></label>
+              <input id="f-duration" name="video_duration" autocomplete="off">
+            </div>
+          </div>
+          <p class="hint">Cars with no photos show the video picture instead.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>On the website</legend>
+          <div class="field">
+            <label for="f-status">Show as</label>
+            <select id="f-status" name="status">
+              <option value="for_sale">For sale</option>
+              <option value="reserved">Reserved (still shown, with a “Reserved” label)</option>
+              <option value="sold">Sold (hidden from the website)</option>
+              <option value="draft">Draft (hidden, not finished yet)</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <div class="form-actions">
+          <button class="btn btn--primary" type="submit" id="save-car">Save car</button>
+          <button class="btn btn--outline" type="button" data-back>Cancel</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

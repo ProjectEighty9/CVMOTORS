@@ -506,6 +506,50 @@ input.plate-input::placeholder { color: rgba(0, 0, 0, 0.42); }
 }
 .car__yt { font-size: 0.9375rem; font-weight: 500; }
 
+.car-list-status { margin: 0.5rem 0 0; color: var(--muted); }
+.car-list-status[hidden] { display: none; }
+
+/* Cars with photos uploaded from the admin page */
+.car__media--photos img { width: 100%; height: 100%; object-fit: cover; }
+.car__nav {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0 0 0.2rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(22, 38, 74, 0.8);
+  color: var(--white);
+  font-size: 1.75rem;
+  line-height: 1;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.car__nav:hover { background: var(--blue); }
+.car__nav--prev { left: 0.5rem; }
+.car__nav--next { right: 0.5rem; }
+.car__count {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.75);
+  color: var(--white);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.car__media--empty { display: grid; place-items: center; color: var(--on-dark-muted); font-weight: 500; }
+
+.tag--reserved { border-color: var(--plate-hover); background: var(--plate); color: var(--plate-ink); }
+
+.car__more { margin: -0.4rem 0 1rem; }
+.car__more summary { color: var(--blue-text); font-weight: 500; cursor: pointer; }
+.car__more p { margin: 0.5rem 0 0; white-space: pre-line; }
+
 .stock-more {
   display: flex;
   flex-wrap: wrap;

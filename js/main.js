@@ -44,9 +44,11 @@
     input.addEventListener('blur', function () { input.value = formatReg(input.value); });
   });
 
-  /* ---------- Car filters ---------- */
+  /* ---------- Cars for sale (loaded from the database) ---------- */
 
-  var cars = $$('.car');
+  var config = window.CVM_CONFIG || {};
+  var carList = $('#car-list');
+  var carStatus = $('#car-list-status');
   var filterButtons = $$('.filter');
   var filterResult = $('#filter-result');
 
@@ -60,35 +62,205 @@
 
   function carsLabel(n) { return n === 1 ? '1 car' : n + ' cars'; }
 
-  filterButtons.forEach(function (button) {
-    var test = tests[button.dataset.filter] || tests.all;
-    var count = cars.filter(test).length;
-    var countEl = $('.count', button);
-    if (countEl) countEl.textContent = '(' + count + ')';
-    if (count === 0 && button.dataset.filter !== 'all') button.hidden = true;
-
-    button.addEventListener('click', function () {
-      filterButtons.forEach(function (b) { b.setAttribute('aria-pressed', String(b === button)); });
-      var shown = 0;
-      cars.forEach(function (car) {
-        var match = test(car);
-        car.hidden = !match;
-        if (match) shown += 1;
-      });
-      if (filterResult) {
-        filterResult.textContent = button.dataset.filter === 'all'
-          ? 'Showing all ' + carsLabel(cars.length)
-          : 'Showing ' + carsLabel(shown) + ' of ' + cars.length;
-      }
+  // Builds an element: el('p', { className: 'x' }, ['text', childEl])
+  function el(tag, props, children) {
+    var node = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (key) {
+      if (key === 'dataset') Object.assign(node.dataset, props[key]);
+      else if (key in node) node[key] = props[key];
+      else node.setAttribute(key, props[key]);
     });
+    (children || []).forEach(function (child) {
+      if (child == null || child === false) return;
+      node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+    });
+    return node;
+  }
+
+  function icon(name) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    var use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#icon-' + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  function photoUrl(path) {
+    return config.supabaseUrl + '/storage/v1/object/public/vehicle-photos/' +
+      String(path).split('/').map(encodeURIComponent).join('/');
+  }
+
+  function money(n) { return '£' + Number(n).toLocaleString('en-GB'); }
+
+  function gearboxLabel(v) {
+    var type = v.transmission === 'automatic' ? 'automatic' : 'manual';
+    return v.gears ? v.gears + '-speed ' + type : type.charAt(0).toUpperCase() + type.slice(1);
+  }
+
+  function carMedia(v, fullName) {
+    var photos = v.photos || [];
+    if (photos.length) {
+      var index = 0;
+      var img = el('img', {
+        src: photoUrl(photos[0]), alt: fullName + ', photo 1 of ' + photos.length,
+        loading: 'lazy', width: 800, height: 450
+      });
+      var media = el('div', { className: 'car__media car__media--photos' }, [img]);
+      if (photos.length > 1) {
+        var counter = el('span', { className: 'car__count', 'aria-hidden': 'true' }, ['1 / ' + photos.length]);
+        var show = function (step) {
+          index = (index + step + photos.length) % photos.length;
+          img.src = photoUrl(photos[index]);
+          img.alt = fullName + ', photo ' + (index + 1) + ' of ' + photos.length;
+          counter.textContent = (index + 1) + ' / ' + photos.length;
+        };
+        var prev = el('button', { type: 'button', className: 'car__nav car__nav--prev', 'aria-label': 'Previous photo of the ' + fullName }, ['‹']);
+        var next = el('button', { type: 'button', className: 'car__nav car__nav--next', 'aria-label': 'Next photo of the ' + fullName }, ['›']);
+        prev.addEventListener('click', function () { show(-1); });
+        next.addEventListener('click', function () { show(1); });
+        media.appendChild(prev);
+        media.appendChild(next);
+        media.appendChild(counter);
+      }
+      return media;
+    }
+    if (v.video_id) {
+      var thumb = 'https://i.ytimg.com/vi/' + encodeURIComponent(v.video_id) + '/';
+      return el('div', { className: 'car__media' }, [
+        el('button', { type: 'button', className: 'car__play', 'aria-label': 'Play the video of the ' + fullName }, [
+          el('img', {
+            src: thumb + 'mqdefault.jpg', srcset: thumb + 'mqdefault.jpg 320w, ' + thumb + 'maxresdefault.jpg 1280w',
+            sizes: '(min-width: 75rem) 280px, (min-width: 40rem) 46vw, 92vw', alt: '', loading: 'lazy', width: 320, height: 180
+          }),
+          el('span', { className: 'car__play-icon' }, [icon('play')]),
+          v.video_duration ? el('span', { className: 'car__duration' }, [v.video_duration]) : null
+        ])
+      ]);
+    }
+    return el('div', { className: 'car__media car__media--empty' }, [el('span', {}, ['Photos coming soon'])]);
+  }
+
+  function carItem(v) {
+    var fullName = (v.year ? v.year + ' ' : '') + v.title;
+    var enquire = fullName + (v.variant ? ' ' + v.variant.split(',')[0] : '') + (v.reg ? ' (' + v.reg + ')' : '');
+    var tags = (v.tags || []).slice();
+    if (v.seats >= 7 && tags.indexOf(v.seats + ' seats') === -1) tags.push(v.seats + ' seats');
+
+    var specs = [
+      ['Year', v.year], ['Mileage', v.mileage != null ? Number(v.mileage).toLocaleString('en-GB') + ' miles' : null],
+      ['Colour', v.colour], ['Fuel', v.fuel], ['Gearbox', gearboxLabel(v)]
+    ].filter(function (s) { return s[1] != null && s[1] !== ''; });
+
+    return el('li', {
+      className: 'car',
+      dataset: { video: v.video_id || '', gearbox: v.transmission, seats: String(v.seats || ''), body: v.body }
+    }, [
+      el('article', {}, [
+        carMedia(v, fullName),
+        el('div', { className: 'car__body' }, [
+          el('div', { className: 'car__tags' }, [
+            v.reg ? el('span', { className: 'plate' }, [v.reg]) : null,
+            v.status === 'reserved' ? el('span', { className: 'tag tag--reserved' }, ['Reserved']) : null
+          ].concat(tags.map(function (t) { return el('span', { className: 'tag' }, [t]); }))),
+          el('h3', { className: 'car__name' }, [v.title]),
+          v.variant ? el('p', { className: 'car__variant' }, [v.variant]) : null,
+          el('dl', { className: 'car__specs' }, specs.map(function (s) {
+            return el('div', {}, [el('dt', {}, [s[0]]), el('dd', {}, [String(s[1])])]);
+          })),
+          v.description ? el('details', { className: 'car__more' }, [
+            el('summary', {}, ['More about this car']),
+            el('p', {}, [v.description])
+          ]) : null,
+          el('div', { className: 'car__foot' }, [
+            v.price != null ? el('p', { className: 'car__price' }, [money(v.price)]) : null,
+            el('button', { type: 'button', className: 'btn btn--primary btn--small', dataset: { enquire: enquire } }, ['Ask about this car']),
+            v.video_id ? el('a', {
+              className: 'car__yt', href: 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.video_id),
+              target: '_blank', rel: 'noopener'
+            }, ['Watch on YouTube']) : null
+          ])
+        ])
+      ])
+    ]);
+  }
+
+  function applyFilter(button) {
+    var cars = $$('.car', carList);
+    var test = tests[button.dataset.filter] || tests.all;
+    filterButtons.forEach(function (b) { b.setAttribute('aria-pressed', String(b === button)); });
+    var shown = 0;
+    cars.forEach(function (car) {
+      var match = test(car);
+      car.hidden = !match;
+      if (match) shown += 1;
+    });
+    if (filterResult) {
+      filterResult.textContent = button.dataset.filter === 'all'
+        ? 'Showing all ' + carsLabel(cars.length)
+        : 'Showing ' + carsLabel(shown) + ' of ' + cars.length;
+    }
+  }
+
+  function setUpFilters() {
+    var cars = $$('.car', carList);
+    filterButtons.forEach(function (button) {
+      var test = tests[button.dataset.filter] || tests.all;
+      var count = cars.filter(test).length;
+      var countEl = $('.count', button);
+      if (countEl) countEl.textContent = '(' + count + ')';
+      button.hidden = cars.length === 0 || (count === 0 && button.dataset.filter !== 'all');
+    });
+    if (filterResult) filterResult.textContent = cars.length ? 'Showing all ' + carsLabel(cars.length) : '';
+  }
+
+  filterButtons.forEach(function (button) {
+    button.addEventListener('click', function () { applyFilter(button); });
   });
 
-  if (filterResult) filterResult.textContent = 'Showing all ' + carsLabel(cars.length);
+  function showCarMessage(text) {
+    if (carStatus) {
+      carStatus.textContent = text;
+      carStatus.hidden = !text;
+    }
+  }
+
+  function loadCars() {
+    if (!carList) return;
+    if (!config.supabaseUrl || !config.supabaseKey) {
+      showCarMessage('Our latest cars are on YouTube while this list is being set up. Call 07360 517778 to ask about any car.');
+      setUpFilters();
+      carList.removeAttribute('aria-busy');
+      return;
+    }
+    var url = config.supabaseUrl + '/rest/v1/vehicles?select=*' +
+      '&status=in.(for_sale,reserved)&order=sort_order.asc,created_at.desc';
+    fetch(url, { headers: { apikey: config.supabaseKey } })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (rows) {
+        carList.replaceChildren.apply(carList, rows.map(carItem));
+        showCarMessage(rows.length ? '' : 'No cars listed right now. New cars arrive every week, so call 07360 517778 or check our YouTube channel.');
+        setUpFilters();
+      })
+      .catch(function () {
+        showCarMessage('The car list could not load just now. Refresh the page, or call 07360 517778 to ask what is in stock.');
+        setUpFilters();
+      })
+      .then(function () { carList.removeAttribute('aria-busy'); });
+  }
+
+  loadCars();
 
   /* ---------- Play a car's video in place ---------- */
 
-  $$('.car__play').forEach(function (button) {
-    button.addEventListener('click', function () {
+  if (carList) {
+    carList.addEventListener('click', function (e) {
+      var button = e.target.closest('.car__play');
+      if (!button) return;
       var car = button.closest('.car');
       var id = car.dataset.video;
       var name = $('.car__name', car).textContent;
@@ -100,7 +272,7 @@
       button.replaceWith(iframe);
       iframe.focus();
     });
-  });
+  }
 
   /* ---------- Contact form ---------- */
 
@@ -150,18 +322,19 @@
     if (dateField) dateField.min = todayISO();
 
     // "Ask about this car" buttons fill in the form
-    $$('[data-enquire]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        var car = button.dataset.enquire;
-        topic.value = 'car';
-        updateTopicFields();
-        carField.value = car;
-        if (!messageField.value.trim() || messageField.value === lastPrefill) {
-          lastPrefill = 'Is the ' + car + ' still available? I would like to come and see it.';
-          messageField.value = lastPrefill;
-        }
-        goToForm(nameField);
-      });
+    // (cars are added after the page loads, so listen on the whole page)
+    document.addEventListener('click', function (e) {
+      var button = e.target.closest('[data-enquire]');
+      if (!button) return;
+      var car = button.dataset.enquire;
+      topic.value = 'car';
+      updateTopicFields();
+      carField.value = car;
+      if (!messageField.value.trim() || messageField.value === lastPrefill) {
+        lastPrefill = 'Is the ' + car + ' still available? I would like to come and see it.';
+        messageField.value = lastPrefill;
+      }
+      goToForm(nameField);
     });
 
     // Workshop "Book your car in" box
