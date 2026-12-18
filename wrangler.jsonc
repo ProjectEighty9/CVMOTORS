@@ -1,0 +1,13 @@
+{
+  // Cloudflare settings: serves the website and runs the daily database check.
+  "name": "cvmotors",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./", "not_found_handling": "none" },
+  "routes": [
+    { "pattern": "cvmotorsltd.co.uk", "custom_domain": true },
+    { "pattern": "www.cvmotorsltd.co.uk", "custom_domain": true }
+  ],
+  "triggers": { "crons": ["17 6 * * *"] },
+  "observability": { "enabled": true }
+}

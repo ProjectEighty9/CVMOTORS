@@ -1,0 +1,7 @@
+.*
+*.md
+cloudflare
+node_modules
+snapshots
+supabase
+wrangler.jsonc

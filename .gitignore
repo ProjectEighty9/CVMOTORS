@@ -1,2 +1,5 @@
 snapshots/
 NOTES.md
+
+.wrangler/
+node_modules/
