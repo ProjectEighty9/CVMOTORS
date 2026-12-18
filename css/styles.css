@@ -762,6 +762,21 @@ address {
   .quick-book__row .btn { flex: 1; }
 }
 
+/* ---------- Privacy notice ---------- */
+
+.form-note { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.9375rem; }
+
+.header-phone--end { margin-left: auto; }
+
+.notice { padding-block: clamp(2.5rem, 6vw, 4.5rem); }
+.notice > * { max-width: 42rem; }
+.notice h1 { margin-bottom: 1.25rem; }
+.notice h2 { margin: 2.25rem 0 0.5rem; font-size: 1.5rem; }
+.notice p { margin: 0 0 1rem; }
+.notice ul { margin: 0 0 1rem; padding-left: 1.25rem; }
+.notice li { margin-bottom: 0.5rem; }
+.notice__date { margin-top: 2.5rem; color: var(--muted); }
+
 /* ---------- Motion preferences ---------- */
 
 @media (prefers-reduced-motion: reduce) {
