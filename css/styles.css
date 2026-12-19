@@ -752,6 +752,11 @@ address {
 }
 
 @media (max-width: 40rem) {
+  /* Keeps the hours table inside small phones when the "Today" label is showing. */
+  .hours th,
+  .hours td { padding-inline: 0.4rem; }
+  .today-tag { display: table; margin: 0.15rem 0 0; }
+
   body { font-size: 1.0625rem; }
   .hero-routes,
   .services,
